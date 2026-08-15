@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAND — Serwis Menedżer (v1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1EDE2;--paper2:#E7E1D2;--ink:#1B1A17;--ink-soft:#4A473F;--line:#CBC4B2;
+    --cyan:#0098C3;--magenta:#D6006E;--yellow:#E0A400;--green:#1F7A3D;--red:#C4402A;
+    --card:#FBF9F2;--shadow:0 2px 0 rgba(27,26,23,.10),0 14px 30px -18px rgba(27,26,23,.5);--r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(1200px 600px at 80% -10%,rgba(0,152,195,.08),transparent 60%),radial-gradient(1000px 500px at -10% 110%,rgba(214,0,110,.07),transparent 55%),var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-.01em}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  button{font-family:inherit;cursor:pointer;border:none}
+  input{font-family:inherit}
+
+  .brandbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .logo{width:38px;height:38px;border-radius:9px;flex:0 0 auto;background:conic-gradient(from 220deg,var(--cyan),var(--magenta),var(--yellow),var(--ink),var(--cyan));box-shadow:var(--shadow);position:relative}
+  .logo::after{content:"";position:absolute;inset:6px;border-radius:5px;background:var(--card)}
+  .logo::before{content:"⎙";position:absolute;inset:0;display:grid;place-items:center;font-size:18px;color:var(--ink);z-index:2}
+  .brandtxt h1{font-size:20px;line-height:1}
+  .brandtxt small{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:840px){.layout{grid-template-columns:1fr 288px;align-items:start}}
+
+  .lcd{background:#12352f;color:#8ff5c9;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.04em;display:flex;align-items:center;gap:9px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),inset 0 8px 20px rgba(0,0,0,.35);overflow:hidden;white-space:nowrap}
+  .lcd .dot{width:8px;height:8px;border-radius:50%;background:#37e08a;box-shadow:0 0 8px #37e08a;flex:0 0 auto;animation:blink 1.6s infinite}
+  .lcd.err{background:#3a1717;color:#ffb0a0}.lcd.err .dot{background:#ff5a3c;box-shadow:0 0 8px #ff5a3c}
+  @keyframes blink{50%{opacity:.35}}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}
+  @media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;box-shadow:var(--shadow)}
+  .stat .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);font-weight:600}
+  .stat .val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px;margin-top:2px}
+  .bar{height:7px;border-radius:6px;background:var(--paper2);margin-top:7px;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:6px;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+  .s-bud .val{color:var(--green)}
+  .s-rep .val{color:var(--magenta)}.s-rep .bar>i{background:var(--magenta)}
+  .s-sat .val{color:var(--cyan)}.s-sat .bar>i{background:var(--cyan)}
+  .s-mor .val{color:var(--yellow)}.s-mor .bar>i{background:var(--yellow)}
+  .flash{animation:flash .7s}@keyframes flash{0%{background:#fff6c9}100%{background:var(--card)}}
+  .stat[data-tip]{cursor:help;position:relative}
+  .stat[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(4px);width:230px;max-width:72vw;background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:400;line-height:1.42;text-transform:none;letter-spacing:normal;padding:10px 12px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:30}
+  .stat[data-tip]::before{content:"";position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink);opacity:0;transition:opacity .16s;z-index:30}
+  .stat[data-tip]:hover::after,.stat.show[data-tip]::after{opacity:1;transform:translateX(-50%) translateY(0)}
+  .stat[data-tip]:hover::before,.stat.show[data-tip]::before{opacity:1}
+
+  .turnrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .turnpill{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--ink);color:var(--paper);padding:6px 11px;border-radius:20px}
+  .turnpill b{color:var(--yellow)}
+  .passa{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--yellow);color:var(--ink);padding:5px 11px;border-radius:20px;font-weight:600}
+  .daypill{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft)}
+  .progress{height:8px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden;margin:0 0 12px}
+  .progress>i{display:block;height:100%;background:var(--cyan);border-radius:6px;transition:width .5s}
+
+  .ticket{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+  .ticket .head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px dashed var(--line);background:linear-gradient(var(--paper2),transparent)}
+  .ticket .no{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft)}
+  .kat{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:20px;font-weight:600;color:#fff}
+  .k-awaria{background:var(--red)}.k-handel{background:var(--green)}.k-przetarg{background:var(--ink)}
+  .k-trudny_klient{background:var(--magenta)}.k-absurd{background:var(--yellow);color:var(--ink)}.k-logistyka{background:var(--cyan)}
+  .ticket .body{padding:14px}.ticket h2{font-size:18px;margin-bottom:6px;line-height:1.2}.ticket p{margin:0;color:var(--ink-soft);font-size:14.5px}
+
+  .helpwrap{margin-bottom:12px}
+  .helptitle{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);margin:0 2px 8px}
+  .helpgrid{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .help{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
+  .help:active{transform:translateY(1px)}.help .em{font-size:15px}
+  .bubble{margin-top:10px;background:#fffdf5;border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:var(--shadow)}
+  .bubble .who{display:block;font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+
+  .qlabel{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);margin:2px 2px 9px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;gap:11px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;box-shadow:var(--shadow);font-size:14.5px;color:var(--ink);line-height:1.38;transition:transform .08s,border-color .12s,background .12s;width:100%}
+  .opt:hover{border-color:var(--cyan)}
+  .opt:active{transform:translateY(1px);background:#fffdf5}
+  .opt .k{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--paper2);color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+
+  .verdict{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-top:14px;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes pop{from{transform:scale(.97);opacity:0}to{transform:scale(1);opacity:1}}
+  .verdict .vhead{padding:11px 14px;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .verdict.ev .vhead{background:var(--cyan)}
+  .verdict .vhead h3{font-size:15px}
+  .styl{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--yellow);color:var(--ink);padding:4px 9px;border-radius:20px;font-weight:700}
+  .verdict .vbody{padding:14px}
+  .ocena{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11.5px;padding:4px 9px;border-radius:20px;margin-bottom:9px;font-weight:600}
+  .oc-good{background:rgba(31,122,61,.15);color:var(--green)}.oc-wild{background:rgba(214,0,110,.14);color:var(--magenta)}
+  .oc-ok{background:var(--paper2);color:var(--ink-soft)}.oc-bad{background:rgba(196,64,42,.14);color:var(--red)}
+  .werdykt{font-size:15px;margin-bottom:12px}
+  .deltas{display:flex;gap:8px;flex-wrap:wrap}
+  .delta{font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:8px}
+  .delta.up{background:rgba(31,122,61,.14);color:var(--green)}.delta.down{background:rgba(196,64,42,.14);color:var(--red)}.delta.zero{background:var(--paper2);color:var(--ink-soft)}
+  .next{margin-top:14px;width:100%;background:var(--cyan);color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;padding:13px;border-radius:11px;box-shadow:var(--shadow)}
+  .shake{animation:shake .5s}@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+  .panel h2{font-size:22px;margin-bottom:6px}
+  .panel .sub{color:var(--ink-soft);font-size:14px;margin-bottom:16px}
+  .fld{margin-bottom:14px}
+  .fld>span{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);display:block;margin-bottom:7px}
+  .fld input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;background:var(--paper);color:var(--ink)}
+  .fld input:focus{outline:2px solid var(--cyan);border-color:var(--cyan)}
+  .start{margin-top:4px;width:100%;background:var(--magenta);color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;padding:14px;border-radius:12px;box-shadow:var(--shadow)}
+  .ghost{margin-top:10px;width:100%;background:var(--paper);border:1px solid var(--line);color:var(--ink-soft);font-weight:600;font-size:15px;padding:12px;border-radius:11px}
+  .hint{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:12px;font-family:'IBM Plex Mono',monospace}
+  .big{font-family:'IBM Plex Mono',monospace;font-size:34px;font-weight:600;color:var(--magenta);line-height:1}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .kv .mono{color:var(--ink-soft)}
+
+  /* Tabela wyników z boku */
+  aside .board{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;position:sticky;top:14px}
+  .board h3{font-size:14px;display:flex;align-items:center;gap:7px}
+  .board .cap{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin:2px 0 10px}
+  .board ol{list-style:none;margin:0;padding:0}
+  .board li{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;font-size:13.5px;margin-bottom:4px;background:var(--paper)}
+  .board li .r{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);width:22px;text-align:center;font-size:13px}
+  .board li .n{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .board li .s{font-family:'IBM Plex Mono',monospace;font-weight:700}
+  .board li.me{background:rgba(0,152,195,.12);border:1px solid rgba(0,152,195,.4)}
+  .board li.first{background:linear-gradient(90deg,rgba(224,164,0,.20),transparent);border:1px solid var(--yellow)}
+  .board .empty{font-size:13px;color:var(--ink-soft);padding:10px 4px}
+  .board .live{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px;color:var(--ink-soft)}
+  .board .live b{color:var(--cyan);font-family:'IBM Plex Mono',monospace}
+  .board .clear{margin-top:12px;width:100%;background:transparent;border:1px dashed var(--line);color:var(--ink-soft);font-size:11.5px;padding:8px;border-radius:9px;font-family:'IBM Plex Mono',monospace}
+
+  .footer{text-align:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);margin-top:14px;letter-spacing:.03em}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandbar"><div class="logo"></div><div class="brandtxt"><h1>RAND — Serwis Menedżer</h1><small>gra dla ekipy · sprzedaż · wynajem · serwis druku</small></div></div>
+  <div class="layout">
+    <div id="main"></div>
+    <aside><div class="board" id="board"></div></aside>
+  </div>
+  <div class="footer">Wersja 1 · runda = 10 zgłoszeń · wynik zapisuje się w tabeli obok</div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function zl(n){return Math.round(n).toLocaleString('pl-PL')+' zł';}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+
+/* Wspólny ranking przez PHP na Twoim hostingu (ten sam katalog: wyniki.php).
+   Jeśli plik jest otwierany lokalnie / bez serwera, gra automatycznie przechodzi
+   na ranking zapisywany w przeglądarce (localStorage). */
+var API='wyniki.php';
+var KEY='rand_serwis_v1_scores', NKEY='rand_serwis_v1_name';
+var SCORES=[], serverMode=true, _mem=[];
+function loadLocal(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return _mem.slice();}}
+function saveLocal(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){_mem=a.slice();}}
+function loadName(){try{return localStorage.getItem(NKEY)||'';}catch(e){return '';}}
+function saveName(n){try{localStorage.setItem(NKEY,n);}catch(e){}}
+function sortScores(a){a.sort(function(x,y){return y.score-x.score;});return a;}
+function posOf(name){for(var i=0;i<SCORES.length;i++){if(SCORES[i].name===name)return i+1;}return SCORES.length+1;}
+function fetchScores(){
+ fetch(API,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+   serverMode=true;SCORES=(j&&j.scores)||[];renderBoard();
+ }).catch(function(){serverMode=false;SCORES=sortScores(loadLocal());renderBoard();});
+}
+function localUpsert(name,score){
+ var a=loadLocal(),f=false;
+ for(var i=0;i<a.length;i++){if(a[i].name===name){if(score>a[i].score){a[i].score=score;a[i].ts=Date.now();}f=true;break;}}
+ if(!f)a.push({name:name,score:score,ts:Date.now()});
+ sortScores(a);saveLocal(a);SCORES=a;renderBoard();
+}
+function postScore(name,score,done){
+ if(serverMode){
+   fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,score:score})})
+    .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){SCORES=(j&&j.scores)||SCORES;renderBoard();if(done)done();})
+    .catch(function(){serverMode=false;localUpsert(name,score);if(done)done();});
+ } else {localUpsert(name,score);if(done)done();}
+}
+
+/* ---------- Działy pomocy (bez Szefa serwisu) ---------- */
+var HELPERS=[
+ {id:'oddzial',em:'🧑‍💼',name:'Szef oddziału',byKat:{
+   awaria:'Zanim wyślesz busa — policz koszt dojazdu. Czasem taniej naprawić zdalnie niż spalić pół baku.',
+   handel:'Pilnuj marży. Kontrakt bez marży to hobby, nie biznes.',
+   przetarg:'Sprawdź, czy ten przetarg nam się spina. Wadium i papierologia kosztują.',
+   trudny_klient:'Trudny klient bywa najdroższy. Zważ, ile czasu wart jest ten nerw.',
+   absurd:'Zabawne, ale ktoś za to musi zapłacić. Dopisz do kosztów obsługi.',
+   logistyka:'Każdy dodatkowy kurs to paliwo i roboczogodziny. Scalaj, nie rozrzucaj.'}},
+ {id:'handlowy',em:'📈',name:'Dyr. handlowy',byKat:{
+   awaria:'Każda awaria to lead. Podepnij pod nią wynajem albo pakiet serwisowy.',
+   handel:'Nie schodź z ceny — dołóż wartość: SLA, monitoring, dostępność. Domykamy!',
+   przetarg:'Jak wchodzimy, to po wygraną. Graj wartością, nie ceną.',
+   trudny_klient:'Nawet trudny klient kupuje spokój. Zapakuj rozwiązanie w umowę.',
+   absurd:'Z tej historii da się zrobić case sprzedażowy. Klient poczuje, że o niego dbamy.',
+   logistyka:'Zamiennik to wyższa marża. Sprzedaj „dostępność", nie „oryginał".'}},
+ {id:'logi',em:'📦',name:'Logistyka',byKat:{
+   awaria:'Sprawdzam, czy część jest na stanie. Jak nie — zamiennik albo trzy dni.',
+   handel:'Podpiszcie wynajem, dowiozę sprzęt. Dajcie mi dzień na skompletowanie.',
+   przetarg:'Termin dostawy spina się, jeśli zamówimy dziś. Jutro już nie.',
+   trudny_klient:'Mogę podrzucić urządzenie zastępcze, żeby klient nie krzyczał. Jedno mam.',
+   absurd:'Po takim czymś trzeba części na wymianę. Zamawiam od ręki, będą pojutrze.',
+   logistyka:'Zamiennik na magazynie jest. Oryginał we Wrocławiu — decyduj, co ważniejsze.'}},
+ {id:'serwisant',em:'🛠️',name:'Serwisant',byKat:{
+   awaria:'Stawiam kawę, że to prosta rzecz. Niech najpierw sprawdzą prąd i kabel.',
+   handel:'Jak wejdę na serwis, zobaczę całą flotę. Powiem, co się nadaje do wymiany.',
+   przetarg:'Pilotaż zrobię, tylko niech ich IT nie blokuje wszystkiego jak zwykle.',
+   trudny_klient:'Znam ten typ. Uśmiech, spokój i pokazać, że to nie wina klienta.',
+   absurd:'O matko. Biorę rękawiczki i worek. Zdjęcia zrobię, bo nikt nie uwierzy.',
+   logistyka:'Dojadę, ale spakujcie mi właściwy bęben. Drugi raz w tę trasę nie jadę.'}},
+ {id:'handlowiec',em:'🤝',name:'Handlowiec',byKat:{
+   awaria:'Zadzwonię do klienta, uspokoję. Dorzuć ryzę papieru gratis — rozbraja.',
+   handel:'Ten klient mnie zna. Umówię spotkanie, a Ty przygotuj konkret na stół.',
+   przetarg:'Mam tam dojście. Podpowiem, na co patrzą przy ocenie ofert.',
+   trudny_klient:'Ja go udobrucham. Tylko nie odcinajcie usługi, zanim pogadam.',
+   absurd:'Zrobię z tego anegdotę, na której klient sam się pośmieje. I zostanie z nami.',
+   logistyka:'Klientowi powiem, że ogarniamy — tylko dajcie mi realny termin, nie z sufitu.'}}
+];
+
+/* ---------- Zgłoszenia: każde ma 4 błyskotliwe odpowiedzi ---------- */
+function O(k,q,txt,d,styl){return{k:k,q:q,txt:txt,d:d,styl:styl};}
+var BANK=[
+ {kat:'awaria',t:'Drukuje na czerwono',o:'Pani Krysia z urzędu twierdzi, że Canon imageRUNNER ADVANCE DX C3835i „drukuje na czerwono i to skandal". Padł cyan i yellow, zostało samo magenta.',opts:[
+   O('Grzecznie tłumaczę: padły dwa kolory, wiozę komplet tonerów','good','Pani Krysia dostaje komplet i przebaczenie. Urząd znów drukuje w pełnej palecie. Bohater bez peleryny.',{budzet:2600,rep:6,sat:8,mor:2},7),
+   O('Podpinam pod to wynajem MPS z auto-dostawą tonerów','good','Sprzedajesz spokój w abonamencie. Pani Krysia już nigdy nie zadzwoni z „czerwonym skandalem", a licznik bije na Waszą korzyść.',{budzet:6000,rep:4,sat:5,mor:3},8),
+   O('Ogłaszam, że to nie awaria, tylko „tryb saharyjski"','wild','Żart rozładowuje pół urzędu. Pani Krysia się śmieje, ale prosi to na piśmie. Ryzykownie — jednak z klasą.',{budzet:0,rep:2,sat:3,mor:4},9),
+   O('Sugeruję, że pani Krysia „coś kliknęła"','bad','Insynuacja trafia do notatki służbowej z Twoim nazwiskiem. Recenzja w Google pisze się sama, jedną gwiazdką.',{budzet:-400,rep:-8,sat:-9,mor:-2},3)]},
+ {kat:'handel',t:'Konkurencja podkupuje',o:'Kancelaria dostała od konkurencji wyraźnie tańszą ofertę na klik mono. Grożą wypowiedzeniem MPS na 42 urządzenia Xerox VersaLink.',opts:[
+   O('Nie schodzę z ceny — dokładam SLA i gwarancję dostępności','good','Prawnicy widzą, że tanio już mieli i się skończyło. Zostają, marża cała.',{budzet:3200,rep:6,sat:6,mor:2},7),
+   O('Robię im tabelkę ukrytych kosztów taniej oferty','good','Rozkładasz konkurencję na przestoje i dojazdy. Kancelaria uwielbia drobny druk. Kontrakt trzyma.',{budzet:2400,rep:5,sat:5,mor:2},7),
+   O('Wysyłam tort z lukrowym napisem „zostań, docenimy Cię per klik"','wild','Absurd, ale działa — sekretariat rozczulony, prawnicy najedzeni, umowa przedłużona. Koszt: jeden tort.',{budzet:-300,rep:4,sat:6,mor:3},9),
+   O('Zbijam cenę do ich poziomu, byle zostali','bad','Zostają, ale marża wyparowała, a za kwartał poproszą o kolejny rabat. Wyścig do dna wygrany.',{budzet:-2600,rep:1,sat:3,mor:-2},3)]},
+ {kat:'trudny_klient',t:'Prezes dzwoni o 7:12',o:'Prezes wściekły: „Lexmark nie działa!". Lexmark MX622 jest po prostu wyłączony z prądu — sprzątaczka wpięła odkurzacz w tę samą listwę.',opts:[
+   O('Prowadzę go spokojnie do włączenia zasilania','good','„Naciśnij ten świecący guzik." Prezes czuje się geniuszem, Ty bohaterem bez wyjazdu. Zero kosztów.',{budzet:900,rep:7,sat:8,mor:3},7),
+   O('Proponuję UPS i mini-szkolenie „prąd to podstawa"','good','Sprzedajesz spokój i sprzęt. Odkurzacz przegrał starcie.',{budzet:2200,rep:4,sat:5,mor:2},6),
+   O('Melduję: „panie prezesie, to sabotaż sprzątaczki, wszczynamy śledztwo"','wild','Prezes parska śmiechem, napięcie znika. Ryzykowny żart o 7:12, ale trafiłeś w punkt.',{budzet:0,rep:3,sat:5,mor:5},9),
+   O('Tłumaczę wprost, że to jego wina','bad','Prawda, ale prezesi nie płacą za prawdę o 7:12. Chłód w relacji jak w serwerowni.',{budzet:0,rep:-6,sat:-7,mor:1},3)]},
+ {kat:'absurd',t:'Skan śniadania',o:'Ricoh IM C3000 „nie skanuje". W podajniku ADF utknęło pół bułki z serem — klient chciał zeskanować kanapkę do PDF, „bo tak szybciej".',opts:[
+   O('Serwisant jedzie z rękawiczkami i powagą chirurga','good','Kanapka usunięta, skaner żyje, klient się wstydzi. Legenda oddziału urodzona.',{budzet:800,rep:4,sat:6,mor:5},6),
+   O('Kręcę z tego reel „czego NIE skanować"','wild','Bułka zostaje gwiazdą internetu. Zasięgi szaleją, spływają zapytania. Marketing za cenę kanapki.',{budzet:1500,rep:8,sat:3,mor:6},10),
+   O('Wystawiam fakturę „usunięcie pieczywa z urządzenia"','ok','Sprawiedliwie, choć klient burczy jak jego skaner. Kasa jest, sympatia lekko nadgryziona.',{budzet:1800,rep:0,sat:-2,mor:2},5),
+   O('Doradzam klientowi toster z logo RAND w pakiecie','wild','Żart o tosterze przechodzi do historii firmy. Klient rozbrojony, atmosfera lekka jak papier 80g.',{budzet:500,rep:3,sat:4,mor:5},8)]},
+ {kat:'logistyka',t:'Bęben się skończył',o:'Oryginalny bęben do Brother HL-L6400 wyprzedał się w całej Polsce, a masz 3 pilne wymiany w Warszawie na jutro.',opts:[
+   O('Daję sprawdzony zamiennik z magazynu','good','Klienci drukują, marża rośnie, Brother nawet nie zauważył. Cichy majstersztyk.',{budzet:3000,rep:3,sat:5,mor:2},7),
+   O('Scalam trasę, jednego klienta przesuwam o dzień','ok','Kompromis pachnie tonerem. Logistyka zadowolona, jeden klient mniej szczęśliwy.',{budzet:1200,rep:1,sat:1,mor:1},5),
+   O('Ekspres za dopłatą — termin jest święty','ok','Ratujesz termin, ale rachunek boli. Klienci szczęśliwi, budżet mruży oko.',{budzet:-1600,rep:4,sat:5,mor:1},5),
+   O('Obiecuję bęben „na już" i modlę się do bogini logistyki','wild','Bogini logistyki bywa kapryśna. Wyszło ledwo-ledwo, nerwy w cenie, ale klient nie zna kulis.',{budzet:-200,rep:-2,sat:2,mor:3},7)]},
+ {kat:'przetarg',t:'SWZ na ostatnią chwilę',o:'Przetarg dla przychodni na flotę Canon: wymagany skan do EZD RP i 99,5% dostępności. Termin jutro 10:00, brakuje podpisu prezesa.',opts:[
+   O('Łapię podpis dziś i wiozę komplet z zapasem','good','Wpłynęło 09:04. Chwała bogini terminów.',{budzet:5000,rep:7,sat:4,mor:3},7),
+   O('Dzwonię do zamawiającego o możliwość uzupełnienia','ok','Da się, ale procedura zjada nerwy i kawę. Łapiecie się rzutem na taśmę.',{budzet:2500,rep:3,sat:2,mor:0},5),
+   O('Wpadam do prezesa z długopisem i kawą, nie wychodzę bez podpisu','wild','Determinacja godna windykatora. Podpis zdobyty, prezes rozbawiony Twoją desperacją.',{budzet:-100,rep:5,sat:3,mor:4},9),
+   O('Odpuszczam, jest ryzyko','bad','Bezpiecznie. Tydzień później konkurencja bierze to jedną ręką. Szef oddziału patrzy znacząco.',{budzet:0,rep:-3,sat:0,mor:-3},3)]},
+ {kat:'awaria',t:'Po aktualizacji Windows',o:'Po nocnej aktualizacji cała firma nie drukuje — zniknął sterownik do Canonów, kolejka wisi, 60 osób i księgowa z przelewami na dziś.',opts:[
+   O('Wchodzę zdalnie, przywracam sterownik, czyszczę kolejkę','good','60 osób drukuje, zanim wystygła kawa. Księgowa błogosławi Twoje imię.',{budzet:1600,rep:7,sat:8,mor:3},7),
+   O('Wdrażam druk przez serwer, żeby to się nie powtórzyło','good','Następna aktualizacja odbije się od Was jak reklamacja od handlowca. Klient kupuje spokój.',{budzet:4200,rep:5,sat:4,mor:2},8),
+   O('Ogłaszam „dzień bez druku" i wysyłam wszystkich na kawę','wild','Morale rośnie, księgowa mniej. Gasisz panikę humorem, a potem po cichu naprawiasz. Odważne.',{budzet:-400,rep:1,sat:4,mor:6},8),
+   O('Wysyłam serwisanta do każdego biurka po kolei','ok','Działa, ale wolno i drogo. Serwisant marzy o zdalnym pulpicie.',{budzet:-1400,rep:2,sat:3,mor:-2},4)]},
+ {kat:'handel',t:'Dzwoni tylko po toner',o:'Klient dzwoni po toner, ale ma 5-letnie Ricohy MP C3004 trzeszczące jak stare drzwi i płaci za tonery fortunę.',opts:[
+   O('Robię tabelkę: tonery kontra wynajem — podpisuje','good','Klient blednie, liczy, podpisuje. Zamiast jednej sprzedaży masz kontrakt na lata.',{budzet:5500,rep:5,sat:4,mor:3},8),
+   O('Proponuję darmowy audyt floty','good','Klient czuje troskę, Ty wchodzisz nogą w drzwi i widzisz całą stodołę do wymiany.',{budzet:1200,rep:6,sat:5,mor:2},6),
+   O('Mówię, że jego drukarka „zasługuje na emeryturę i medal"','wild','Żart o emeryturze drukarki rozkręca rozmowę o wymianie. Klient sam pyta o wynajem.',{budzet:800,rep:3,sat:5,mor:4},9),
+   O('Wysyłam toner i odkładam słuchawkę','ok','Szybko i poprawnie, ale handlowiec w Tobie płacze nad niesprzedanym wynajmem.',{budzet:900,rep:1,sat:2,mor:0},4)]},
+ {kat:'trudny_klient',t:'Dłużnik grozi gwiazdką',o:'Klient nie zapłacił 3 faktur, ale zgłasza awarię i grozi jedną gwiazdką w Google, jeśli nie przyjedziesz od ręki.',opts:[
+   O('Rozdzielam: awarię ogarniam, faktury osobno z księgowością','good','Klient rozbrojony, gwiazdka schowana, godność cała.',{budzet:1200,rep:5,sat:5,mor:2},7),
+   O('Proponuję plan spłaty w pakiecie z serwisem','good','Klient łapie koło ratunkowe, Wy odzyskujecie kasę i twarz. Win-win pachnie kawą pojednania.',{budzet:2600,rep:4,sat:4,mor:2},7),
+   O('Odpisuję: „gwiazdkę przyjmę, ale najpierw fakturę"','wild','Bezczelne, ale klient docenia jaja. Śmieje się i płaci. Ryzykowny hazard z reputacją.',{budzet:500,rep:-2,sat:1,mor:3},8),
+   O('Odcinam usługę do zapłaty','ok','Twardo i słusznie, ale klient wybucha i klika gwiazdkę. Kasa wróci, reputacja z siniakiem.',{budzet:1500,rep:-5,sat:-4,mor:0},4)]},
+ {kat:'absurd',t:'Miejsce zbrodni',o:'Serwisant wraca blady: klient „dolał tuszu do tonera, bo to przecież to samo". Wnętrze Canona wygląda jak miejsce zbrodni.',opts:[
+   O('Podstawiam urządzenie zastępcze z wynajmu','good','Klient znów drukuje, a przy okazji smakuje wynajem. Ze zbrodni rodzi się kontrakt.',{budzet:3400,rep:4,sat:6,mor:2},7),
+   O('Szkolę całe biuro: „tusz to nie toner"','good','Biuro kiwa głowami, a Ty kasujesz przyszłe zbrodnie u źródła.',{budzet:1500,rep:6,sat:5,mor:3},7),
+   O('Wieszam w biurze plakat „RAND: nie karm drukarki"','wild','Plakat staje się hitem korytarza. Klient śmieje się i już nigdy nic nie dolewa.',{budzet:300,rep:4,sat:5,mor:5},9),
+   O('Wyceniam czyszczenie pozagwarancyjne','ok','Sprawiedliwie, choć klient patrzy jak na wroga ludu.',{budzet:2200,rep:0,sat:-1,mor:1},5)]},
+ {kat:'przetarg',t:'IT blokuje port 445',o:'Korporacja chce pilotaż 3 Xeroxów VersaLink z PaperCut i skanem do SMB, ale ich IT blokuje port 445 „z zasady".',opts:[
+   O('Proponuję skan do e-maila/chmury zamiast SMB','good','IT zadowolone, że nie rusza portu, klient zadowolony, że skanuje. Dyplomacja klasy A.',{budzet:3000,rep:6,sat:5,mor:2},7),
+   O('Sadzam ich IT naprzeciw naszego technika','good','Pół godziny i port 445 przestaje być religią. Pilotaż rusza.',{budzet:3600,rep:5,sat:4,mor:2},7),
+   O('Nazywam ich firewall „dziełem sztuki nowoczesnej" i chwalę','wild','Pochlebstwo rozbraja admina. Nagle port da się odblokować „wyjątkowo, dla Was".',{budzet:0,rep:3,sat:3,mor:4},8),
+   O('Wysyłam 12-stronicowy dokument wymagań','ok','Profesjonalnie, ale IT czyta to trzy tygodnie. Ruch jest, tempa brak.',{budzet:800,rep:2,sat:1,mor:0},4)]},
+ {kat:'handel',t:'Koniec kwartału',o:'Ostatni dzień kwartału. Dowozisz wynik, jeśli domkniesz wynajem na 5 urządzeń Brother, ale klient się waha, a magazyn zamyka o 15:00.',opts:[
+   O('Daję bodziec „tylko dziś" i domykam','good','Podpis o 14:58, dostawa spięta, magazyn zdążył. Kwartał uratowany w stylu.',{budzet:7000,rep:4,sat:3,mor:5},8),
+   O('Podpisuję dziś, dostawę planuję na nowy kwartał','good','Wynik wpada, logistyka spokojna, wszyscy szczęśliwi. Elegancko.',{budzet:6000,rep:3,sat:3,mor:3},7),
+   O('Rzucam: „kupisz dziś — dorzucę kalendarz RAND na 2027"','wild','Klient nie może się oprzeć kalendarzowi z drukarkami miesiąca. Podpisane, euforia w oddziale.',{budzet:6500,rep:3,sat:4,mor:4},9),
+   O('Nie naciskam, gram w długą','ok','Szlachetne, ale wynik kwartału macha Ci z peronu. Relacja rośnie, słupki nie.',{budzet:400,rep:3,sat:3,mor:0},4)]},
+ {kat:'awaria',t:'Zacięcie widmo',o:'Lexmark MX722 uparcie krzyczy „zacięcie w sekcji C", ale w środku pusto jak w magazynie w piątek o 16:00. Klient kłóci się z maszyną od godziny.',opts:[
+   O('Zdalnie prowadzę: skrawek papieru / czujnik — mówię, gdzie zajrzeć','good','Malutki skrawek za rolką. Klient triumfuje nad maszyną, Ty nad zgłoszeniem.',{budzet:1000,rep:6,sat:7,mor:2},7),
+   O('Serwisant jedzie wyczyścić czujniki','ok','Kurz z czujnika, problem znika. Drogo jak na skrawek, ale spokój wraca.',{budzet:-800,rep:4,sat:5,mor:1},5),
+   O('Radzę klientowi „porozmawiać z drukarką jak z człowiekiem"','wild','Klient się śmieje, luz wraca — a potem znajduje skrawek. Twój żart uratował mu dzień.',{budzet:0,rep:2,sat:4,mor:5},8),
+   O('Mówię, że drukarka „ma zły dzień", niech spróbuje jutro','bad','Odkładasz problem. Drukarka i klient obrażają się na RAND jednocześnie.',{budzet:-300,rep:-5,sat:-6,mor:0},3)]},
+ {kat:'trudny_klient',t:'Mail z 14 wykrzyknikami',o:'Wpada mail: „TEN XEROX ZJADA TONERY JAK SMOK ZŁOTO!!!". Klient jest o krok od wypowiedzenia.',opts:[
+   O('Dzwonię, słucham, tłumaczę realne zużycie i optymalizację','good','Rozmowa zamiast maila rozbraja smoka. Klient mięknie, zostaje, docenia kontakt.',{budzet:1200,rep:6,sat:6,mor:2},7),
+   O('Proponuję tryb ekonomiczny i audyt wydruków','good','Pokazujesz, że da się mniej palić tonerem. Klient czuje się zaopiekowany.',{budzet:2000,rep:5,sat:5,mor:2},7),
+   O('Odpisuję w konwencji: „ujarzmimy smoka — RAND ma na to rycerza"','wild','Klient docenia dystans, śmieje się, umawia spotkanie. Wygrał humor.',{budzet:0,rep:4,sat:5,mor:4},9),
+   O('Odpisuję caps-lockiem, że sam ustawił kolor na wszystkim','bad','Wojna na wielkie litery. Nikt nie wygrywa, a klient rozgląda się za konkurencją.',{budzet:0,rep:-6,sat:-6,mor:1},3)]}
+];
+
+var EVENTS=[
+ {t:'Łut szczęścia',em:'🎁',txt:'Zadowolony klient poleca RAND zaprzyjaźnionej spółce. Wpada zapytanie o 8 urządzeń.',d:{budzet:4000,rep:5,sat:2,mor:2}},
+ {t:'PrintSzwindel S.A.',em:'🎭',txt:'Konkurencja rozdaje ulotki „tonery -70%". Kilku klientów dzwoni z podejrzliwymi pytaniami.',d:{budzet:0,rep:-3,sat:-2,mor:-1}},
+ {t:'Wygrany mini-przetarg',em:'🏆',txt:'Przetarg na 6 drukarek dla biblioteki — RAND wygrywa!',d:{budzet:9000,rep:6,sat:1,mor:4}},
+ {t:'Guma pod Wrocławiem',em:'🚐',txt:'Serwisowy bus łapie gumę w trasie. Dzień lekko w plecy, morale spuchnięte jak opona.',d:{budzet:-1200,rep:0,sat:-1,mor:-3}},
+ {t:'Pięć gwiazdek',em:'⭐',txt:'Recenzja: „przyjechali szybciej niż pizza, a bęben pachniał nadzieją".',d:{budzet:0,rep:6,sat:4,mor:3}},
+ {t:'Spłacona zaległość',em:'💸',txt:'Stary dłużnik nagle reguluje fakturę. Kasa wpada, księgowa nuci.',d:{budzet:5000,rep:0,sat:0,mor:3}},
+ {t:'Poniedziałek',em:'☔',txt:'Poniedziałek. Trzy urządzenia postanowiły zaciąć się jednocześnie. Klasyk gatunku.',d:{budzet:-600,rep:-1,sat:-3,mor:-4}},
+ {t:'Toner w promocji',em:'🏷️',txt:'Dostawca wrzucił tonery po świetnej cenie. Robisz zapas, marża się uśmiecha.',d:{budzet:2500,rep:0,sat:0,mor:2}}
+];
+
+var KATN={awaria:'awaria',handel:'handel',przetarg:'przetarg',trudny_klient:'trudny klient',absurd:'absurd',logistyka:'logistyka'};
+var G=null, used=[];
+function pick(prefer){var pool=BANK.filter(function(s){return used.indexOf(s.t)<0;});if(!pool.length){used=[];pool=BANK.slice();}if(prefer){var pk=pool.filter(function(s){return s.kat===prefer;});if(pk.length)pool=pk;}return rnd(pool);}
+function streakMult(){return G.streak>=4?3:G.streak>=2?2:1;}
+
+/* ---------- Tabela wyników ---------- */
+function renderBoard(){
+ var arr=SCORES.slice();
+ var med=['🥇','🥈','🥉'];
+ var lis;
+ if(!arr.length){lis='<div class="empty">Jeszcze pusto. Rozegraj rundę i zajmij pierwsze miejsce w RAND.</div>';}
+ else{lis='<ol>'+arr.slice(0,12).map(function(e,i){
+   var cls=(i===0?'first ':'')+((G&&G.name===e.name)?'me':'');
+   return '<li class="'+cls.trim()+'"><span class="r">'+(med[i]||(i+1)+'.')+'</span><span class="n">'+esc(e.name)+'</span><span class="s">'+e.score+'</span></li>';
+ }).join('')+'</ol>';}
+ var live=(G&&G.playing)?'<div class="live">Na żywo: <b>'+esc(G.name)+'</b> — '+G.runScore+' pkt · pyt. '+(G.q)+'</div>':'';
+ var cap=serverMode?'RAND · wspólny ranking (na żywo)':'RAND · ranking lokalny (na tym urządzeniu)';
+ $('board').innerHTML='<h3>🏆 Tabela wyników</h3><div class="cap">'+cap+'</div>'+lis+live+
+  ((!serverMode&&arr.length)?'<button class="clear" id="clearB">wyczyść tabelę</button>':'');
+ var cb=$('clearB');if(cb)cb.addEventListener('click',function(){if(confirm('Na pewno wyczyścić lokalną tabelę wyników?')){saveLocal([]);SCORES=[];renderBoard();}});
+}
+
+/* ---------- Ekran startowy ---------- */
+function renderSetup(){
+ G=null;
+ var last=loadName();
+ $('main').innerHTML=
+ '<div class="panel"><h2>Wejdź na zmianę</h2>'+
+   '<p class="sub">Jesteś w RAND. Rozwiązujesz zgłoszenia serwisowe i domykasz sprzedaż — do wyboru 4 odpowiedzi, jedna sprytniejsza od drugiej. Runda to 10 zgłoszeń; potem Twój wynik trafia do tabeli obok. Chcesz wyżej? Graj dalej i podbijaj ranking.</p>'+
+   '<div class="fld"><span>Imię i nazwisko</span><input type="text" id="pname" maxlength="34" placeholder="np. Jan Kowalski" value="'+esc(last)+'"></div>'+
+   '<button class="start" id="startB">▶ Rozpocznij rundę (10 zgłoszeń)</button>'+
+   '<p class="hint">Wskazówka: możesz zapytać dział o radę, zanim wybierzesz odpowiedź.</p></div>';
+ var inp=$('pname');inp.focus();
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter')start();});
+ $('startB').addEventListener('click',start);
+ renderBoard();fetchScores();
+}
+function start(){
+ var name=($('pname').value||'').trim()||'Anonim z RAND';
+ saveName(name);
+ G={name:name,q:0,runScore:0,stats:{budzet:40000,rep:55,sat:60,mor:65},sc:null,consult:[],streak:0,playing:true};
+ used=[];
+ G.sc=(function(){for(var i=0;i<BANK.length;i++){if(BANK[i].t==='Drukuje na czerwono')return BANK[i];}return pick('awaria');})();
+ used.push(G.sc.t);
+ renderGame();setLcd('Zmiana rozpoczęta. Pierwsze zgłoszenie: Canon.',false);
+ renderBoard();
+}
+
+/* ---------- Rozgrywka ---------- */
+function renderGame(){
+ var s=G.stats;var mult=streakMult();
+ var helps=HELPERS.map(function(h){return '<button class="help" data-h="'+h.id+'"><span class="em">'+h.em+'</span>'+h.name+'</button>';}).join('');
+ var letters=['A','B','C','D'];
+ var opts=G.sc.opts.map(function(op,i){return '<button class="opt" data-i="'+i+'"><span class="k">'+letters[i]+'</span><span>'+esc(op.k)+'</span></button>';}).join('');
+ var nextCp=(Math.floor(G.q/10)+1)*10;
+ var pct=Math.round((G.q%10)/10*100);if(G.q>0&&G.q%10===0)pct=100;
+ var passa=mult>1?'<span class="passa">🔥 Passa ×'+mult+'</span>':'';
+ $('main').innerHTML=
+ '<div class="lcd" id="lcd"><span class="dot"></span><span id="lcdTxt">Gotowy.</span></div>'+
+ '<div class="stats" id="statsRow">'+
+   '<div class="stat s-bud" data-tip="Kasa w kasie RAND. Zejdzie poniżej zera i komornik zabiera ostatni toner. Dopóki jest — jest papier."><div class="lbl">Budżet</div><div class="val" id="vBud">'+zl(s.budzet)+'</div></div>'+
+   '<div class="stat s-rep" data-tip="Co ludzie gadają o Was przy kawie. Wysoka: polecają znajomym. Niska: piszą o Was wiersze w Google na jedną gwiazdkę."><div class="lbl">Reputacja</div><div class="val" id="vRep">'+Math.round(s.rep)+'</div><div class="bar"><i id="bRep"></i></div></div>'+
+   '<div class="stat s-sat" data-tip="Ilu klientów Was lubi, a ilu rzuca słuchawką z hukiem. Karmić serwisem, nie wymówkami."><div class="lbl">Zadow. klientów</div><div class="val" id="vSat">'+Math.round(s.sat)+'</div><div class="bar"><i id="bSat"></i></div></div>'+
+   '<div class="stat s-mor" data-tip="Humor ekipy serwisowej. Wysokie: serwisant nuci przy bębnie. Niskie: wszyscy patrzą w okno i wzdychają."><div class="lbl">Morale</div><div class="val" id="vMor">'+Math.round(s.mor)+'</div><div class="bar"><i id="bMor"></i></div></div>'+
+ '</div>'+
+ '<div class="turnrow"><span class="turnpill">Gracz: <b>'+esc(G.name)+'</b> · '+G.runScore+' pkt</span>'+passa+'<span class="daypill">Pytanie '+(G.q+1)+' / '+nextCp+'</span></div>'+
+ '<div class="progress"><i style="width:'+pct+'%"></i></div>'+
+ '<div class="ticket"><div class="head"><span class="no">ZGŁOSZENIE #'+('000'+(G.q+1)).slice(-4)+'</span><span class="kat k-'+G.sc.kat+'">'+KATN[G.sc.kat]+'</span></div>'+
+   '<div class="body"><h2>'+esc(G.sc.t)+'</h2><p>'+esc(G.sc.o)+'</p></div></div>'+
+ '<div class="helpwrap"><p class="helptitle">☎ Zapytaj dział o radę</p><div class="helpgrid" id="helpGrid">'+helps+'</div><div id="bubble"></div></div>'+
+ '<p class="qlabel">Wybierz swój ruch</p><div class="opts" id="opts">'+opts+'</div>'+
+ '<div id="vslot"></div>';
+ setBar('bRep',s.rep);setBar('bSat',s.sat);setBar('bMor',s.mor);
+ $('helpGrid').addEventListener('click',function(e){var b=e.target.closest('.help');if(b)callHelper(b.dataset.h);});
+ $('opts').addEventListener('click',function(e){var b=e.target.closest('.opt');if(b)choose(+b.dataset.i);});
+ var sr=$('statsRow');if(sr)sr.addEventListener('click',function(e){var st=e.target.closest('.stat');if(!st)return;var was=st.classList.contains('show');var all=sr.querySelectorAll('.stat');for(var i=0;i<all.length;i++)all[i].classList.remove('show');if(!was)st.classList.add('show');});
+}
+function setBar(id,v){var el=$(id);if(el)el.style.width=clamp(v,0,100)+'%';}
+function flash(id){var el=$(id);if(!el)return;var c=el.closest('.stat');c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');}
+function setLcd(t,err){var l=$('lcd');if(!l)return;l.classList.toggle('err',!!err);$('lcdTxt').textContent=t;}
+
+function callHelper(id){
+ var h=null;for(var i=0;i<HELPERS.length;i++){if(HELPERS[i].id===id){h=HELPERS[i];break;}}if(!h)return;
+ var advice=h.byKat[G.sc.kat]||'Zrób to z głową.';
+ $('bubble').innerHTML='<div class="bubble"><span class="who">'+h.em+' '+h.name+'</span>'+esc(advice)+'</div>';
+}
+
+var OCENA={good:['oc-good','🎯 Mistrzostwo'],wild:['oc-wild','✨ Ryzykowny błysk'],ok:['oc-ok','👍 Solidnie'],bad:['oc-bad','🙈 Wtopa']};
+function choose(i){
+ var op=G.sc.opts[i];var mult=streakMult();var gain=Math.round(op.styl*mult);
+ var s=G.stats;
+ s.budzet+=op.d.budzet;s.rep=clamp(s.rep+op.d.rep,0,100);s.sat=clamp(s.sat+op.d.sat,0,100);s.mor=clamp(s.mor+op.d.mor,0,100);
+ G.runScore+=gain;G.q++;
+ if(op.styl>=7)G.streak++;else if(op.styl<=3)G.streak=0;
+ $('vBud').textContent=zl(s.budzet);flash('vBud');
+ $('vRep').textContent=Math.round(s.rep);setBar('bRep',s.rep);
+ $('vSat').textContent=Math.round(s.sat);setBar('bSat',s.sat);
+ $('vMor').textContent=Math.round(s.mor);setBar('bMor',s.mor);
+ var neg=(op.d.rep<=-5||op.d.budzet<=-2000);
+ setLcd(neg?'UWAGA: to zabolało wynik.':(op.q==='good'?'ŚWIETNIE. Klient to zapamięta.':op.q==='wild'?'RYZYKO SIĘ OPŁACIŁO... chyba.':'OK. Zgłoszenie obsłużone.'),neg);
+ var oc=OCENA[op.q]||OCENA.ok;
+ var v=document.createElement('div');v.className='verdict';if(neg)v.classList.add('shake');
+ v.innerHTML='<div class="vhead"><h3>Werdykt</h3><span class="styl">+'+gain+' pkt'+(mult>1?' ×'+mult:'')+'</span></div>'+
+  '<div class="vbody"><span class="ocena '+oc[0]+'">'+oc[1]+'</span>'+
+  '<div class="werdykt">'+esc(op.txt)+'</div>'+
+  '<div class="deltas">'+dtag('Budżet',op.d.budzet,true)+dtag('Reputacja',op.d.rep)+dtag('Zadowolenie',op.d.sat)+dtag('Morale',op.d.mor)+'</div>'+
+  '<button class="next" id="nextB">Dalej ▸</button></div>';
+ var slot=$('vslot');slot.innerHTML='';slot.appendChild(v);
+ $('opts').style.display='none';
+ $('nextB').addEventListener('click',advance);
+ renderBoard();
+ v.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function dtag(l,v,m){var cls=v>0?'up':v<0?'down':'zero';var sign=v>0?'+':'';var n=m?(sign+Math.round(v).toLocaleString('pl-PL')+' zł'):(sign+v);return '<span class="delta '+cls+'">'+l+' '+n+'</span>';}
+
+function advance(){
+ if(G.stats.budzet<0)return endRun('bankructwo');
+ if(G.q>0&&G.q%10===0)return checkpoint();
+ if(Math.random()<0.32)return showEvent();
+ nextScenario();
+}
+function showEvent(){
+ var e=rnd(EVENTS);var s=G.stats;
+ s.budzet+=e.d.budzet;s.rep=clamp(s.rep+e.d.rep,0,100);s.sat=clamp(s.sat+e.d.sat,0,100);s.mor=clamp(s.mor+e.d.mor,0,100);
+ var v=document.createElement('div');v.className='verdict ev';
+ v.innerHTML='<div class="vhead"><h3>'+e.em+' Wydarzenie: '+esc(e.t)+'</h3></div>'+
+  '<div class="vbody"><div class="werdykt">'+esc(e.txt)+'</div>'+
+  '<div class="deltas">'+dtag('Budżet',e.d.budzet,true)+dtag('Reputacja',e.d.rep)+dtag('Zadowolenie',e.d.sat)+dtag('Morale',e.d.mor)+'</div>'+
+  '<button class="next" id="evB">OK, dalej ▸</button></div>';
+ var slot=$('vslot');slot.innerHTML='';slot.appendChild(v);
+ v.scrollIntoView({behavior:'smooth',block:'center'});
+ $('evB').addEventListener('click',function(){if(G.stats.budzet<0)return endRun('bankructwo');nextScenario();});
+}
+function nextScenario(){
+ G.sc=pick();used.push(G.sc.t);G.consult=[];
+ renderGame();setLcd('Kolejne zgłoszenie: '+G.sc.t+'.',false);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- Wpis co 10 pytań ---------- */
+function checkpoint(){
+ $('main').innerHTML='<div class="panel"><h2>Zapisuję wynik…</h2><p class="sub">Aktualizuję wspólną tabelę wyników.</p></div>';
+ postScore(G.name,G.runScore,renderCheckpoint);
+}
+function renderCheckpoint(){
+ var pos=posOf(G.name);
+ $('main').innerHTML=
+ '<div class="panel"><h2>✅ Wpis zapisany!</h2>'+
+   '<p class="sub">Runda '+G.q+' zgłoszeń zaliczona. Twój wynik trafił do tabeli obok.</p>'+
+   '<div class="big">'+G.runScore+' pkt</div>'+
+   '<div style="margin:14px 0 4px">'+
+     '<div class="kv"><span>Gracz</span><span class="mono">'+esc(G.name)+'</span></div>'+
+     '<div class="kv"><span>Miejsce w tabeli</span><span class="mono">#'+pos+'</span></div>'+
+     '<div class="kv"><span>Budżet</span><span class="mono">'+zl(G.stats.budzet)+'</span></div>'+
+     '<div class="kv"><span>Reputacja</span><span class="mono">'+Math.round(G.stats.rep)+'</span></div>'+
+   '</div>'+
+   '<button class="start" id="goOn">▶ Graj dalej i podbij ranking (+10)</button>'+
+   '<button class="ghost" id="stopB">Zakończ — inny gracz</button></div>';
+ $('goOn').addEventListener('click',function(){setLcd('Kontynuujemy. Punkty rosną!',false);nextScenario();});
+ $('stopB').addEventListener('click',renderSetup);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function endRun(reason){
+ G.playing=false;
+ $('main').innerHTML='<div class="panel"><h2>Zapisuję wynik…</h2><p class="sub">Aktualizuję wspólną tabelę wyników.</p></div>';
+ postScore(G.name,G.runScore,renderEnd);
+}
+function renderEnd(){
+ var pos=posOf(G.name);
+ $('main').innerHTML=
+ '<div class="panel"><h2>📉 Budżet wyczerpany</h2>'+
+   '<p class="sub">Kasa RAND zeszła poniżej zera po '+G.q+' zgłoszeniach. Komornik wynosi ostatni MFP, drukując po drodze wypowiedzenie — ale Twój wynik i tak wpadł do tabeli.</p>'+
+   '<div class="big">'+G.runScore+' pkt</div>'+
+   '<div style="margin:14px 0 4px">'+
+     '<div class="kv"><span>Gracz</span><span class="mono">'+esc(G.name)+'</span></div>'+
+     '<div class="kv"><span>Miejsce w tabeli</span><span class="mono">#'+pos+'</span></div>'+
+   '</div>'+
+   '<button class="start" id="againB">↻ Nowa gra</button></div>';
+ $('againB').addEventListener('click',renderSetup);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+renderSetup();
+</script>
+</body>
+</html>
